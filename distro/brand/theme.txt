@@ -1,0 +1,35 @@
+desktop-color: "#12151a"
+title-text: ""
++ image {
+  file = "logo.png"
+  left = 50%-180
+  top = 21%
+  width = 360
+  height = 64
+}
++ boot_menu {
+  left = 50%-180
+  top = 40%
+  width = 360
+  height = 45%
+  item_font = "IBM Plex Sans Regular 23"
+  selected_item_pixmap_style = "active_*.png"
+  item_color = "#a6b3c5"
+  selected_item_color = "#ff92d6"
+  item_height = 37
+  item_padding = 9
+  item_spacing = 4
+  icon_width = 0
+  icon_height = 0
+  scrollbar = false
+}
++ label {
+  id = "__timeout__"
+  text = "Starting in %d seconds"
+  font = "IBM Plex Sans Regular 23"
+  left = 10%
+  top = 89%
+  width = 80%
+  align = "center"
+  color = "#8c9daf"
+}

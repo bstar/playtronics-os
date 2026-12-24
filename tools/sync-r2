@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Publish the current signed local development closures, manifests last."""
+import concurrent.futures as futures
+import fcntl, hashlib, http.client, json, os, re, subprocess, threading, time
+from pathlib import Path
+from urllib.parse import urlencode
+
+os.chdir(Path(__file__).resolve().parents[1])
+root = Path('.work/updates/public')
+lock = (root.parent / 'publish.lock').open('a')
+fcntl.flock(lock, fcntl.LOCK_EX)
+token = Path('.work/cf-admin/WRITE').read_text().strip()
+local = threading.local()
+
+def request(method, key, digest='', body=b'', **params):
+    path = '/' + key + ('?' + urlencode(params) if params else '')
+    headers = {'Authorization': 'Bearer ' + token, 'X-SHA256': digest}
+    for attempt in range(6):
+        try:
+            if not getattr(local, 'conn', None):
+                local.conn = http.client.HTTPSConnection('updates.playtronics.industries', timeout=120)
+            local.conn.request(method, path, body, headers)
+            response = local.conn.getresponse()
+            data = response.read()
+            if 200 <= response.status < 300:
+                return json.loads(data) if data else None
+            if response.status < 500 and response.status != 429:
+                raise RuntimeError((key, response.status, data[:100]))
+            raise OSError(response.status)
+        except (OSError, http.client.HTTPException):
+            if attempt == 5:
+                raise
+            local.conn.close()
+            local.conn = None
+            time.sleep(2**attempt)
+
+remote = {}
+cursor = ''
+while True:
+    page = request('GET', '_inventory', cursor=cursor)
+    remote.update(page['objects'])
+    cursor = page.get('cursor')
+    if not cursor:
+        break
+
+def upload(key):
+    path = root / key
+    if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError(key)
+    with path.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if remote.get(key) == digest:
+            return
+        stream.seek(0)
+        if path.stat().st_size <= 32 * 1024**2:
+            request('PUT', key, digest, stream.read())
+            return
+        uid = request('POST', key, digest)
+        parts = []
+        try:
+            while chunk := stream.read(16 * 1024**2):
+                parts.append(request('PUT', key, digest, chunk, id=uid, part=len(parts)+1))
+            request('POST', key, digest, json.dumps(parts).encode(), id=uid)
+        except Exception:
+            request('DELETE', key, digest, id=uid)
+            raise
+
+profiles = ['development/'+fs+'-'+role for fs in ('ext4','btrfs') for role in ('desktop','developer')]
+systems = []
+for key in profiles:
+    stamp, variant, system = (root/key).read_text().splitlines()[0].split()
+    if key != 'development/'+variant or not 0 <= time.time()-int(stamp) < 604800:
+        raise ValueError('Run tools/publish development first')
+    systems.append(system)
+paths = subprocess.check_output(['tools/nix','path-info','-r',*systems], text=True).splitlines()
+infos, archives = [], set()
+for path in paths:
+    key = 'cache/'+Path(path).name[:32]+'.narinfo'
+    info = (root/key).read_text()
+    archive = re.search(r'^URL: (nar/[a-z0-9]{52}\.nar\.zst)$',info,re.M)[1]
+    archives.add('cache/'+archive)
+    infos.append(key)
+with futures.ThreadPoolExecutor(10) as pool:
+    for group in (sorted(archives,key=lambda k: -(root/k).stat().st_size), infos,
+                  ['cache/nix-cache-info','trust','bootstrap'], profiles):
+        jobs = [pool.submit(upload,k) for k in group]
+        for n, job in enumerate(futures.as_completed(jobs),1):
+            job.result()
+            if n % 100 == 0 or n == len(group):
+                print(group[0].split('/')[0],n,'/',len(group),flush=True)

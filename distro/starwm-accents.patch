@@ -1,0 +1,82 @@
+--- a/desk/src/palette.rs
++++ b/desk/src/palette.rs
+@@ -54,5 +54,5 @@
+             Variant::Graphite => self,
+             Variant::Newsprint => {
+-                let acc = if self.name == "graphite" {
++                let acc = if self.name == "tangelo" {
+                     0xff843820
+                 } else {
+@@ -92,5 +92,5 @@
+ 
+ pub const PALETTES: [Palette; 23] = [
+-    accent("graphite", 0xFF7A1A),
++    accent("tangelo", 0xFF7A1A),
+     accent("paper", 0xE6E2DA),
+     accent("phosphor", 0x5BE38A),
+--- a/desk/src/lib.rs
++++ b/desk/src/lib.rs
+@@ -697,5 +697,5 @@
+         let shown = clock::At::now().shown(&cfg);
+         let themes = workspaces::Themes::load();
+-        let pal_name = if palette::NAMES.contains(&cfg.palette.as_str()) { cfg.palette.clone() } else { "graphite".into() };
++        let pal_name = if palette::NAMES.contains(&cfg.palette.as_str()) { cfg.palette.clone() } else { "plum".into() };
+         Desk {
+             drag_layers: drag_layers::Reporter::new(),
+@@ -2522,4 +2522,5 @@
+                     return Err("This retro theme uses its own palette.".into());
+                 }
++                let name = if name == "graphite" { "tangelo".to_owned() } else { name };
+                 let i = palette::NAMES.iter().position(|n| *n == name).ok_or(format!("no palette `{name}`: {}", palette::NAMES.join(", ")))?;
+                 self.desk_act(Act::Palette(i), &layer);
+--- a/desk/src/workspaces.rs
++++ b/desk/src/workspaces.rs
+@@ -70,5 +70,6 @@
+                 entry.scheme = s.id;
+             }
+-            let accent = words.next();
++            // Migrate only the accent field. Graphite is also a surface variant.
++            let accent = words.next().map(|n| if n == "graphite" { "tangelo" } else { n });
+             entry.accent = accent
+                 .filter(|n| palette::NAMES.contains(n))
+@@ -79,5 +80,5 @@
+             // Migrate the short-lived Newsprint accent without losing pictures.
+             entry.variant = if accent == Some("newsprint") {
+-                entry.accent = Some("graphite".into());
++                entry.accent = Some("tangelo".into());
+                 palette::Variant::Newsprint
+             } else {
+--- a/src/scheme/playtronics.rs
++++ b/src/scheme/playtronics.rs
+@@ -107,5 +107,5 @@
+ impl Default for Config {
+     fn default() -> Config {
+-        Config { palette: if crate::config::port() { "midnight" } else { "graphite" }.into(), command_key: CommandKey::Super, terminal: None, dock: Vec::new(), sizes: Vec::new(), hours12: false, seconds: false, date: "day".into() }
++        Config { palette: if crate::config::port() { "midnight" } else { "plum" }.into(), command_key: CommandKey::Super, terminal: None, dock: Vec::new(), sizes: Vec::new(), hours12: false, seconds: false, date: "day".into() }
+     }
+ }
+@@ -114,5 +114,5 @@
+     let template = "# starwm configuration for Playtronics\n\
+      #\n\
+-     # palette     = graphite   choose from the Playtronics menu; auto follows the Omarchy theme\n\
++     # palette     = plum   choose from the Playtronics menu; auto follows the Omarchy theme\n\
+      # command_key = super|alt|none   modifier for moving (left button) and sizing (right button) a window\n\
+      #                           from anywhere, and, with Ctrl, for a window's letter, a workspace's number,\n\
+@@ -132,8 +132,8 @@
+      #     one it would pick. Without a line of its own, kitty opens at 1200x760.\n\
+      \n\
+-     palette = graphite\n\
++     palette = plum\n\
+      command_key = super\n"
+         .to_string();
+-    if crate::config::port() { template.replace("palette = graphite", "palette = midnight") } else { template }
++    if crate::config::port() { template.replace("palette = plum", "palette = midnight") } else { template }
+ }
+ 
+@@ -174,5 +174,5 @@
+         let v = v.trim();
+         match k.trim() {
+-            "palette" => cfg.palette = v.to_lowercase(),
++            "palette" => cfg.palette = if v.eq_ignore_ascii_case("graphite") { "tangelo".into() } else { v.to_lowercase() },
+             "command_key" => {
+                 cfg.command_key = match v.to_lowercase().as_str() {

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ ${1:-} == development && $# == 1 ]] || { echo "Usage: tools/publish development" >&2; exit 2; }
+umask 077
+root=$PWD/.work/updates
+keys=$root/keys
+public=$root/public
+mkdir -p "$keys" "$public"/{cache,development}
+exec 9>"$root/publish.lock"
+flock -n 9 || exit 1
+if [[ ! -e $keys/cache && ! -e $keys/release && ! -e $public/trust ]]; then
+    tools/nix key generate-secret --key-name playtronics-dev-1 >"$keys/cache"
+    ssh-keygen -q -t ed25519 -N '' -C playtronics-development -f "$keys/release"
+fi
+{ ssh-keygen -y -f "$keys/release"; tools/nix key convert-secret-to-public <"$keys/cache"; } >"$root/trust"
+if [[ -e $public/trust ]]; then cmp "$public/trust" "$root/trust"; fi
+tools/sources
+variants=(ext4-desktop ext4-developer btrfs-desktop btrfs-developer)
+targets=()
+for v in "${variants[@]}"; do targets+=("path:./distro#$v"); done
+tools/nix build --no-update-lock-file --cores 12 --max-jobs 2 -o "$root/build" "${targets[@]}"
+systems=()
+for link in "$root"/build{,-1,-2,-3}; do
+    systems+=("$(readlink -f "$link")")
+done
+tools/nix copy --to "file://$public/cache?secret-key=$keys/cache&compression=zstd" "${systems[@]}"
+cp "$root/trust" "$public/trust"
+cp distro/update.sh "$root/bootstrap"
+mv "$root/bootstrap" "$public/bootstrap"
+version=$(date +%s)
+for system in "${systems[@]}"; do
+    v=$(cat "$system/etc/playtronics/profile")
+    [[ $v =~ ^(ext4|btrfs)-(desktop|developer)$ ]]
+    printf '%s %s %s\n' "$version" "$v" "$system" >"$root/message"
+    ssh-keygen -Y sign -f "$keys/release" -n playtronics-development <"$root/message" >"$root/signature"
+    cat "$root/message" "$root/signature" >"$root/release"
+    mv "$root/release" "$public/development/$v"
+    echo "$v $system"
+done
+echo "Start tools/serve-updates and enroll once inside the guest:"
+echo "playtronics enroll $(sha256sum "$public/trust" | cut -d' ' -f1)"
+echo "Legacy bootstrap SHA-256: $(sha256sum "$public/bootstrap" | cut -d' ' -f1)"
+echo "For guest commands including older previews, run tools/update-instructions."

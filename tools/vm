@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+mkdir -p .work
+qemu=$PWD/result-vm
+firmware=$qemu/share/qemu
+case ${1:-live} in
+  live|install)
+    vm=$(mktemp -d .work/guest.XXXXXXXX)
+    cp "$firmware/edk2-i386-vars.fd" "$vm/vars.fd"
+    chmod 600 "$vm/vars.fd"
+    iso_root=result
+    if [[ ${HEADLESS:-0} == 1 && ${PT_UPDATE_BASE:-0} == 1 ]]; then iso_root=result-update-base; fi
+    if [[ ${HEADLESS:-0} == 1 && ${PT_DEMO_BASE:-0} == 1 ]]; then iso_root=result-demo-base; fi
+    if [[ ${HEADLESS:-0} == 1 && ${PT_PERSONAL_BASE:-0} == 1 ]]; then iso_root=result-personal-base; fi
+    iso=$(realpath -e "$iso_root/iso/playtronics-amd64-preview.iso")
+    digest=$(sha256sum "$iso" | cut -d" " -f1)
+    printf '%s  %s\n' "$digest" "$iso" >"$vm/installation-media.sha256"
+    media=(-drive "file=$iso,media=cdrom,readonly=on,format=raw" -boot order=d)
+    if [[ ${1:-live} == install ]]; then
+      "$qemu/bin/qemu-img" create -f qcow2 "$vm/system.qcow2" "${PT_DISK_SIZE:-32G}"
+    fi ;;
+  boot)
+    vm=${2:?supply the guest directory printed during install}
+    [[ $vm =~ ^\.work/guest\.[a-zA-Z0-9]{8}$ && -d $vm && ! -L $vm && -f $vm/system.qcow2 ]] || exit 2
+    media=(-boot order=c) ;;
+  *) exit 2 ;;
+esac
+title="Playtronics ${1:-live} • ${vm##*.}"
+if [[ -f $vm/installation-media.sha256 ]]; then
+  title+=" • ISO $(head -c8 "$vm/installation-media.sha256")"
+fi
+echo "Guest $vm"
+cd "$vm"
+if [[ -f system.qcow2 && ! -L system.qcow2 ]]; then
+  media+=(-drive file=system.qcow2,if=virtio,format=qcow2)
+fi
+[[ -f vars.fd && ! -L vars.fd ]] || exit 2
+# Use the X11 viewer for STAR/WM window chrome when XWayland is available.
+# Only the host viewer uses XWayland. Never guess another session's display.
+if [[ ${HEADLESS:-0} != 1 && -n ${PT_XDISPLAY:-} ]]; then
+  export DISPLAY="$PT_XDISPLAY" SDL_VIDEODRIVER=x11
+elif [[ ${XDG_CURRENT_DESKTOP:-} == starwm && -n ${DISPLAY:-} && -S /tmp/.X11-unix/X${DISPLAY#:} && -z ${GDK_BACKEND:-} ]]; then
+  export SDL_VIDEODRIVER=x11
+fi
+video=virtio-vga,xres=1920,yres=1080
+# SDL preserves the requested mode during firmware startup and guest login.
+display=(-display sdl -audiodev pipewire,id=out)
+if [[ ${HEADLESS:-0} == 1 ]]; then
+  video=virtio-vga
+  display=(-display none -audiodev wav,id=out,path=audio.wav)
+fi
+exec "$qemu/bin/qemu-system-x86_64" -name "$title" -no-user-config -machine q35,accel=kvm -cpu host -m 6144 -smp 4 \
+  -drive if=pflash,format=raw,readonly=on,file="$firmware/edk2-x86_64-code.fd" \
+  -drive if=pflash,format=raw,file=vars.fd "${media[@]}" -vga none -device "$video" \
+  -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
+  -device intel-hda -device hda-duplex,audiodev=out "${display[@]}" \
+  -chardev socket,id=console,path=serial,server=on,wait=off,logfile=serial.log \
+  -serial chardev:console -qmp unix:qmp,server=on,wait=off -monitor unix:monitor,server=on,wait=off

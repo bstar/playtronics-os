@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Print guest commands using the local publisher's hashes, never network data.
+set -euo pipefail
+cd "$(dirname "$0")/../.work/updates/public"
+trust=$(sha256sum trust | cut -d' ' -f1)
+client=$(sha256sum bootstrap | cut -d' ' -f1)
+if [[ ${1:-} == --r2 ]]; then
+    cat <<END
+Use the read-only token from .work/cf-admin/READ at the password prompts.
+On an installed Playtronics system with private feed support, run
+playtronics enroll $trust https://updates.playtronics.industries
+playtronics check
+
+For older installed previews, run
+sudo -i
+curl -qfsS -u playtronics https://updates.playtronics.industries/bootstrap -o /root/pt-update &&
+echo '$client  /root/pt-update' | sha256sum -c - &&
+bash /root/pt-update enroll $trust https://updates.playtronics.industries &&
+bash /root/pt-update update
+END
+    exit
+fi
+cat <<END
+On an installed Playtronics guest with the built-in updater, enroll once:
+playtronics enroll $trust
+
+For an older preview without the command, run inside the guest:
+sudo -i
+curl -fsS http://10.0.2.2:8790/bootstrap -o /root/pt-update &&
+echo '$client  /root/pt-update' | sha256sum -c - &&
+bash /root/pt-update enroll $trust &&
+bash /root/pt-update update
+
+After a successful update, restart the guest. Future updates use:
+playtronics update
+END

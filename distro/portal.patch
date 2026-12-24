@@ -1,0 +1,41 @@
+--- a/src/filechooser/filechooser.c
++++ b/src/filechooser/filechooser.c
+@@ -51,9 +51,9 @@
+ 
+     uid_t uid = getuid();
+     size_t filename_size =
+-        1 + snprintf(NULL, 0, "%s-%u.portal", PATH_PORTAL_BASE, uid);
++        1 + snprintf(NULL, 0, "/run/user/%u/playtronics-picker.portal", uid);
+     char *filename = malloc(filename_size);
+-    snprintf(filename, filename_size, "%s-%u.portal", PATH_PORTAL_BASE, uid);
++    snprintf(filename, filename_size, "/run/user/%u/playtronics-picker.portal", uid);
+ 
+     logprint(DEBUG, "filechooser: output path: %s", filename);
+ 
+@@ -238,7 +238,7 @@
+         fclose(fp);
+         remove(filename);
+         free(filename);
+-        return -1;
++        return -ECANCELED;
+     }
+ 
+     *num_selected_files = num_lines;
+@@ -672,6 +672,8 @@
+     free(escaped_path);
+ 
+     xdptf_request_destroy(req);
++    if (ret == -ECANCELED)
++        return sd_bus_reply_method_return(msg, "ua{sv}", (unsigned)1, 0);
+     return ret;
+ }
+ 
+@@ -928,6 +930,8 @@
+     free(path);
+ 
+     xdptf_request_destroy(req);
++    if (ret == -ECANCELED)
++        return sd_bus_reply_method_return(msg, "ua{sv}", (unsigned)1, 0);
+     return ret;
+ }
+ 

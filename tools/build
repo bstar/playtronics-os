@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case ${1:-} in
+  --latest) tools/refresh-fleet ;;
+  "") ;;
+  *) echo 'Usage: tools/build [--latest]' >&2; exit 2 ;;
+esac
+tools/sources
+tools/nix build --no-update-lock-file --cores 8 --max-jobs 2 --keep-going path:./distro#iso -o result
+tools/nix build --no-update-lock-file path:./distro#vmTools -o result-vm
+sha256sum result/iso/*.iso

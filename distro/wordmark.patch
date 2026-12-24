@@ -1,0 +1,29 @@
+--- a/src/boot/boot.c
++++ b/src/boot/boot.c
+@@ -625,2 +625,15 @@
+                 if (refresh) {
++                        if (x_max >= 24 && y_start >= 4) {
++                                static const char16_t name[] = u"PLAYTRONICS";
++                                static const uint8_t colors[] = {
++                                        EFI_LIGHTCYAN, EFI_LIGHTMAGENTA, EFI_YELLOW, EFI_LIGHTGREEN,
++                                        EFI_LIGHTBLUE, EFI_LIGHTRED, EFI_LIGHTCYAN, EFI_LIGHTMAGENTA,
++                                        EFI_LIGHTGREEN, EFI_LIGHTBLUE, EFI_LIGHTRED,
++                                };
++                                for (size_t j = 0; j < ELEMENTSOF(colors); j++) {
++                                        char16_t glyph[] = { name[j], 0 };
++                                        print_at((x_max - 21) / 2 + 2 * j, y_start - 3, colors[j], glyph);
++                                }
++                                print_at((x_max - 10) / 2, y_start - 2, EFI_LIGHTGRAY, u"INDUSTRIES");
++                        }
+                         for (size_t i = idx_first; i <= idx_last && i < config->n_entries; i++) {
+@@ -2008,3 +2021,9 @@
+                 _cleanup_free_ char16_t *t = config->entries[i]->title_show;
+-                config->entries[i]->title_show = xasprintf("%ls (%ls)", t, config->entries[i]->version);
++                const char16_t *v = config->entries[i]->version;
++                const char16_t *gen = streq16(t, u"Playtronics") ? startswith(v, u"Generation ") : NULL;
++                const char16_t *end = gen ? strchr16(gen, ' ') : NULL;
++                if (end && end - v < 40)
++                        config->entries[i]->title_show = xasprintf("%ls  /  %.*ls", t, (int) (end - v), v);
++                else
++                        config->entries[i]->title_show = xasprintf("%ls (%ls)", t, v);
+         }

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p distro/sources
+{ cat sources.lock; sha256sum patches/*.patch.gz; } | cmp - distro/fleet-version
+while read -r app rev; do
+  dest="distro/sources/$app"
+  tmp=$(mktemp -d .work-source.XXXXXXXX)
+  git -C "../$app" archive "$rev" | tar -x -C "$tmp"
+  if [[ -s patches/$app.patch.gz ]]; then
+    gzip -dc "patches/$app.patch.gz" | git apply --allow-empty --whitespace=nowarn --binary --directory="$tmp" -
+  fi
+  rm -rf "$dest"
+  mv "$tmp" "$dest"
+done < sources.lock
+# Apply distribution changes only to exported, disposable sources.
+sed -i 's/buildInputs = \[ pkgsFor.ffmpeg \]/buildInputs = [ pkgsFor.ffmpeg pkgsFor.zstd ]/' distro/sources/starfold/flake.nix
+sed -i '/pub fn key(&mut self, k: KeyEvent) {/r patches/picker.rs' distro/sources/starfold/src/ui/app.rs
+sed -i 's/buildInputs = \[ pkgsFor.ffmpeg \]/buildInputs = [ pkgsFor.ffmpeg pkgsFor.sqlite ]/' distro/sources/staramp/flake.nix

@@ -1,0 +1,101 @@
+--- a/src/scheme/playtronics.rs
++++ b/src/scheme/playtronics.rs
+@@ -97,4 +97,5 @@
+     /// The clock shows the seconds.
+     pub seconds: bool,
++    pub campfire: bool,
+     /// How the date beside the clock reads: one of `DATES`.
+     pub date: String,
+@@ -107,5 +108,5 @@
+ impl Default for Config {
+     fn default() -> Config {
+-        Config { palette: if crate::config::port() { "midnight" } else { "plum" }.into(), command_key: CommandKey::Super, terminal: None, dock: Vec::new(), sizes: Vec::new(), hours12: false, seconds: false, date: "day".into() }
++        Config { palette: if crate::config::port() { "midnight" } else { "plum" }.into(), command_key: CommandKey::Super, terminal: None, dock: Vec::new(), sizes: Vec::new(), hours12: false, seconds: false, campfire: false, date: "day".into() }
+     }
+ }
+@@ -185,4 +186,5 @@
+             "clock" => cfg.hours12 = v.trim_end_matches(['h', 'H']) == "12",
+             "seconds" => cfg.seconds = matches!(v.to_lowercase().as_str(), "on" | "yes" | "true" | "1"),
++            "campfire" => cfg.campfire = matches!(v.to_lowercase().as_str(), "on" | "yes" | "true" | "1"),
+             "date" => {
+                 let v = v.to_lowercase();
+--- a/desk/src/lib.rs
++++ b/desk/src/lib.rs
+@@ -145,4 +145,5 @@
+     Hours12(bool),
+     Seconds,
++    ToggleCampfire,
+     Date(usize),
+     /// A row of the launcher, by the item it shows.
+@@ -1259,4 +1260,5 @@
+     /// The clock's menu is.
+     clock_menu: bool,
++    campfire: bool,
+ }
+ 
+@@ -1368,5 +1370,7 @@
+         right = torrents::bar(&mut cv, p, right, b.transfers, b.hover == Some(Act::Torrents), &mut zones);
+     }
+-    campfire::bar(&mut cv, p, x, &mut right, &mut zones, matches!(b.hover, Some(Act::Campfire(_))));
++    if b.campfire {
++        campfire::bar(&mut cv, p, x, &mut right, &mut zones, matches!(b.hover, Some(Act::Campfire(_))));
++    }
+     if let Some(title) = b.focus {
+         let room = (right - x).min(wf * 0.4);
+@@ -1646,4 +1650,5 @@
+                 .collect(),
+         ),
++        ("MODULES", vec![("Campfire".into(), cfg.campfire, Act::ToggleCampfire)]),
+     ]
+ }
+@@ -2455,4 +2460,7 @@
+             }
+             Ask::Campfire => {
++                if !desk!(self).as_ref().is_some_and(|d| d.cfg.campfire) {
++                    return Err("Enable Campfire in the clock menu under Modules".into());
++                }
+                 let output=placement::invocation(self);
+                 campfire::act(self,campfire::Action::Open,output);
+@@ -3247,5 +3255,5 @@
+                 "{sw}|{s}|{}|{occupied:?}|{focused:?}|{:?}|{:?}|{hover:?}|{:?}|{}",
+                 workspace,
+-                (d.stats.revision, d.vpn.state(), torrents::progress(d.vpn.items())),
++                (d.cfg.campfire, d.stats.revision, d.vpn.state(), torrents::progress(d.vpn.items())),
+                 d.clock,
+                 (d.menu_open, d.menu_kind, d.menu_output),
+@@ -3263,4 +3271,5 @@
+                 hover,
+                 menu: i == d.menu_output && d.menu_open && d.menu_kind == Act::Menu,
++                campfire: d.cfg.campfire,
+                 clock_menu: i == d.menu_output && d.menu_open && d.menu_kind == Act::Clock,
+             };
+@@ -3412,5 +3421,5 @@
+                 else if d.scheme == settings::ID { DESK_MENU_W } else { RETRO_MENU_W };
+             let key = format!("{sw}|{s}|{hover:?}|{pal:?}|{scope:?}|{:?}|{:?}|{:?}|{}", d.menu_kind, d.clock,
+-                (d.cfg.hours12, d.cfg.seconds, &d.cfg.date), if transfers || vpn { d.vpn.revision } else if network { d.network.revision } else if sound { d.audio.revision } else if system { d.stats.revision } else { 0 });
++                (d.cfg.hours12, d.cfg.seconds, &d.cfg.date, d.cfg.campfire), if transfers || vpn { d.vpn.revision } else if network { d.network.revision } else if sound { d.audio.revision } else if system { d.stats.revision } else { 0 });
+             let key=if d.menu_kind==Act::Tasks {format!("{key}{:?}",d.panels[i].shell.as_ref().map(|s|&s.windows))} else {key};
+             if key != d.menu_key {
+@@ -4292,4 +4301,15 @@
+             }
+             (Act::Hours12(on), _) => self.desk_clock("clock", if on { "12" } else { "24" }),
++            (Act::ToggleCampfire, _) => {
++                let Some(d) = desk!(self).as_mut() else { return };
++                let enabled = !d.cfg.campfire;
++                if let Err(e) = settings::set("campfire", if enabled { "on" } else { "off" }) {
++                    eprintln!("starwm: cannot save Campfire setting: {e}");
++                    return;
++                }
++                d.cfg.campfire = enabled;
++                d.menu_open = false;
++                d.dirty = true;
++            }
+             (Act::Seconds, _) => {
+                 let on = desk!(self).as_ref().is_some_and(|d| d.cfg.seconds);
+@@ -5479,5 +5499,5 @@
+         let clock = ("17:42".to_string(), "FRI 18 DEC".to_string());
+         assert_eq!((dock_label("staramp"), dock_label("btop"), dock_label("star")), ("AMP".into(), "BTOP".into(), "STAR".into()));
+-        let bar = Bar { workspace: 4, occupied: std::array::from_fn(|n| matches!(n, 0 | 9)), focus: Some("Notes"), transfers: &[], vpn: "Off", stats: &monitor::Stats::default(), monitor_open: false, clock: &clock, hover: None, menu: false, clock_menu: false };
++        let bar = Bar { workspace: 4, occupied: std::array::from_fn(|n| matches!(n, 0 | 9)), focus: Some("Notes"), transfers: &[], vpn: "Off", stats: &monitor::Stats::default(), monitor_open: false, clock: &clock, hover: None, menu: false, clock_menu: false, campfire: true };
+         for (width, scale, pixels) in [(1920, 1.25, 2400), (1280, 1.25, 1600), (1920, 1.25, 2400), (1279, 1.5, 1919)] {
+             let (canvas, hits) = draw_bar(&p, scale, width, &bar);

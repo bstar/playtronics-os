@@ -3,3 +3,5 @@
 /.direnv/
 *.qcow2
 *.iso
+/.work/
+/distro/sources/

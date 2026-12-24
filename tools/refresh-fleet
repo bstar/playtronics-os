@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Capture build inputs without changing the sibling index, refs or object store.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $# == 0 || ( $# == 1 && $1 == starwm ) ]] || exit 2
+mkdir -p .work
+tmp=$(mktemp -d "$PWD/.work/fleet.XXXXXXXX")
+trap 'rm -r -- "$tmp"' EXIT
+while read -r app old; do
+  if [[ ${1:-} == starwm && $app != starwm ]]; then
+    echo "$app $old" >> "$tmp/sources.lock"
+    continue
+  fi
+  repo="$PWD/../$app"
+  rev=$(git -C "$repo" rev-parse HEAD)
+  echo "$app $rev" >> "$tmp/sources.lock"
+  case "$app" in
+    starwm) paths=(Cargo.toml Cargo.lock .cargo/config.toml build.rs src desk/Cargo.toml desk/src fonts sound bin/starsound share/playtronics);;
+    starport) paths=(Cargo.toml Cargo.lock src fonts tests/named_screen.py);;
+    *) git -C "$repo" diff --quiet HEAD -- || { echo "Review local $app changes first" >&2; exit 1; }; continue;;
+  esac
+  (
+    mkdir "$tmp/$app"
+    export GIT_INDEX_FILE="$tmp/$app.index" GIT_OBJECT_DIRECTORY="$tmp/$app"
+    export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C "$repo" rev-parse --absolute-git-dir)/objects"
+    git -C "$repo" read-tree "$rev"
+    git -C "$repo" add -A -- "${paths[@]}"
+    git -C "$repo" diff --cached --binary --no-ext-diff --no-textconv --no-renames "$rev" | gzip -n > "$tmp/$app.patch.gz"
+  )
+done < sources.lock
+mv "$tmp/sources.lock" sources.lock
+mv "$tmp"/*.patch.gz patches/
+cat sources.lock > distro/fleet-version
+sha256sum patches/*.patch.gz >> distro/fleet-version

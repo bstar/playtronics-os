@@ -1,0 +1,14 @@
+Window.SetBackgroundTopColor(0.071, 0.082, 0.102);
+Window.SetBackgroundBottomColor(0.071, 0.082, 0.102);
+cx = Window.GetWidth() / 2;
+cy = Window.GetHeight() / 2;
+logo = Image("logo.png");
+mark = Sprite(logo);
+mark.SetPosition(cx - logo.GetWidth()/2, cy - logo.GetHeight()/2, 1);
+dot = Sprite(Image("light.png"));
+fun tick() {
+  global.phase += 0.045;
+  dot.SetPosition(cx - 17 + 58 * Math.Sin(global.phase), cy + 61, 2);
+}
+phase = 0;
+Plymouth.SetRefreshFunction(tick);

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/../.work/updates/public"
+exec python3 -m http.server --bind 127.0.0.1 8790

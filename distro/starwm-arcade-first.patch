@@ -1,0 +1,31 @@
+--- a/desk/src/pattern.rs
++++ b/desk/src/pattern.rs
+@@ -66,4 +66,12 @@
+ type Point = (i32, i32);
+ 
++/// Present Arcade first while preserving tile IDs. Survey uses the
++/// dedicated grid renderer at index zero, and saved choices use names.
++pub fn menu_order() -> impl Iterator<Item = (usize, &'static str)> {
++    let patterns = NAMES.iter().copied().enumerate();
++    patterns.clone().filter(|(_, name)| *name == "Arcade")
++        .chain(patterns.filter(|(_, name)| *name != "Arcade"))
++}
++
+ pub fn parse(name: &str) -> Option<usize> {
+     NAMES.iter().position(|n| n.eq_ignore_ascii_case(name))
+--- a/desk/src/lib.rs
++++ b/desk/src/lib.rs
+@@ -1599,5 +1599,5 @@
+     if scheme == settings::ID {
+         sections.push(("ACCENT", palette::NAMES.iter().enumerate().map(|(i, n)| (capital(n), *n == pal_name, Act::Palette(i))).collect()));
+-        sections.push(("PATTERN", pattern::NAMES.iter().enumerate()
++        sections.push(("PATTERN", pattern::menu_order()
+             .map(|(i, n)| (n.to_string(), image.is_none() && i == pattern, Act::Pattern(i))).chain(std::iter::once(("Color mode".into(), false, Act::PatternColor(color))))
+             .chain(std::iter::once(("Fireflies ›".into(), false, Act::Glow(fireflies::Control::Page)))).collect()));
+@@ -2511,5 +2511,5 @@
+                 let Some(name) = name else {
+                     let selected = d.themes.rows[d.workspace].pattern;
+-                    return Ok(pattern::NAMES.iter().enumerate().map(|(i, n)|
++                    return Ok(pattern::menu_order().map(|(i, n)|
+                         format!("{} {n}\n", if i == selected { "*" } else { " " })).collect());
+                 };
