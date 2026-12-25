@@ -111,6 +111,9 @@ in {
   hardware.enableRedistributableFirmware = true;
   hardware.cpu.amd.updateMicrocode = true;
   hardware.graphics.enable = true;
+  # The live installer and every installed profile support X11 on first login.
+  hardware.graphics.enable32Bit = true;
+  systemd.tmpfiles.rules = [ "d /tmp/.X11-unix 1777 root root -" ];
   boot.initrd.availableKernelModules = [ "amdgpu" "virtio_gpu" "virtio_pci" "virtio_blk" "virtio_scsi" "nvme" "ahci" "xhci_pci" "usbhid" "usb_storage" "sd_mod" "sr_mod" ];
   boot.plymouth = {
     enable = true;
@@ -144,6 +147,7 @@ in {
   };
   fonts.packages = with pkgs; [ dejavu_fonts noto-fonts-color-emoji ];
   environment.systemPackages = (builtins.attrValues fleet) ++ (with pkgs; [
+    xwayland xwayland-satellite
     ampNative amp fold sound pipewire pulseaudio dbus wl-clipboard xdg-utils shared-mime-info
     adwaita-icon-theme alsa-utils wayland-utils
     (entry "starport" "STAR/PORT" "starport" [])

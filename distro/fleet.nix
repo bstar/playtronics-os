@@ -14,7 +14,8 @@ let
       ./sources/starwm/src ./sources/starwm/desk/Cargo.toml ./sources/starwm/desk/src ./sources/starwm/fonts
     ];
   };
-  patches = [ ./starwm-accents.patch ./starwm-arcade-first.patch ./starwm-campfire.patch ];
+  patches = [ ./starwm-accents.patch ./starwm-arcade-first.patch ./starwm-campfire.patch ]
+    ++ lib.optional (!(builtins.pathExists ./sources/starwm/src/wl/satellite.rs)) ./starwm-xwayland.patch;
   postPatch = ''
     # GTK 3 on Wayland does not negotiate xdg-decoration. Use the same
     # STAR/WM frame as Connections, scoped to the live installer's app ID.
