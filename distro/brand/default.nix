@@ -2,8 +2,10 @@
 let
   art = pkgs.runCommand "playtronics-art" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
     mkdir -p $out
-    rsvg-convert -w 360 -o $out/logo.png ${./wordmark.svg}
-    rsvg-convert -o $out/wordmark.png ${./wordmark.svg}
+    bash ${./lockup.sh} ${./ribbon.svg} ${./wordmark.svg} > $out/lockup.svg
+    rsvg-convert -w 360 -o $out/logo.png $out/lockup.svg
+    rsvg-convert -w 40 -o $out/ribbon.png ${./ribbon.svg}
+    rsvg-convert -o $out/wordmark.png $out/lockup.svg
     rsvg-convert -o $out/arcade.png ${./arcade.svg}
     echo '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="4"><rect width="34" height="4" rx="2" fill="#ff92d6"/></svg>' | rsvg-convert -o $out/light.png
   '';
@@ -12,7 +14,7 @@ in rec {
   bios = pkgs.runCommand "playtronics-bios.png" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
     {
       echo '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#12151a"/>'
-      sed 's/width="964" height="172"/x="220" y="80" width="360" height="64"/' ${./wordmark.svg}
+      sed 's/width="1200" height="212"/x="220" y="80" width="360" height="64"/' ${art}/lockup.svg
       echo '</svg>'
     } | rsvg-convert -o "$out"
   '';

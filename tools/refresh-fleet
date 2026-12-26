@@ -15,7 +15,7 @@ while read -r app old; do
   rev=$(git -C "$repo" rev-parse HEAD)
   echo "$app $rev" >> "$tmp/sources.lock"
   case "$app" in
-    starwm) paths=(Cargo.toml Cargo.lock .cargo/config.toml build.rs src desk/Cargo.toml desk/src fonts sound bin/starsound share/playtronics);;
+    starwm) paths=(Cargo.toml Cargo.lock .cargo/config.toml build.rs src desk/Cargo.toml desk/src fonts sound bin share);;
     starport) paths=(Cargo.toml Cargo.lock src fonts tests/named_screen.py);;
     *) git -C "$repo" diff --quiet HEAD -- || { echo "Review local $app changes first" >&2; exit 1; }; continue;;
   esac

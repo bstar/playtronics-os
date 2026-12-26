@@ -18,10 +18,14 @@ if [[ -e $public/trust ]]; then cmp "$public/trust" "$root/trust"; fi
 tools/sources
 variants=(ext4-desktop ext4-developer btrfs-desktop btrfs-developer)
 targets=()
-for v in "${variants[@]}"; do targets+=("path:./distro#$v"); done
+for suffix in "" -zen -lts -latest; do
+    for v in "${variants[@]}"; do targets+=("path:./distro#$v$suffix"); done
+done
 tools/nix build --no-update-lock-file --cores 12 --max-jobs 2 -o "$root/build" "${targets[@]}"
 systems=()
-for link in "$root"/build{,-1,-2,-3}; do
+for i in "${!targets[@]}"; do
+    link=$root/build
+    if (( i > 0 )); then link=$link-$i; fi
     systems+=("$(readlink -f "$link")")
 done
 tools/nix copy --to "file://$public/cache?secret-key=$keys/cache&compression=zstd" "${systems[@]}"
@@ -32,6 +36,9 @@ version=$(date +%s)
 for system in "${systems[@]}"; do
     v=$(cat "$system/etc/playtronics/profile")
     [[ $v =~ ^(ext4|btrfs)-(desktop|developer)$ ]]
+    channel=$(cat "$system/etc/playtronics/kernel")
+    [[ $channel =~ ^(stable|zen|lts|latest)$ ]]
+    if [[ $channel != stable ]]; then v=$v-$channel; fi
     printf '%s %s %s\n' "$version" "$v" "$system" >"$root/message"
     ssh-keygen -Y sign -f "$keys/release" -n playtronics-development <"$root/message" >"$root/signature"
     cat "$root/message" "$root/signature" >"$root/release"

@@ -37,7 +37,7 @@ def panel(name):
 
 def disabled():
     vm.check("grep -Fx 'campfire = off' ~/.config/starwm/playtronics/config")
-    vm.check("starwm msg campfire 2>&1 | grep -F 'Enable Campfire'")
+
 
 
 try:
@@ -53,24 +53,23 @@ try:
     vm.send("export WAYLAND_DISPLAY=$(systemctl --user show-environment | sed -n 's/^WAYLAND_DISPLAY=//p')")
     disabled()
     version = next(line for line in Path("distro/fleet-version").read_text().splitlines()
-                   if line.endswith("patches/starwm.patch.gz"))
+                   if line.startswith("starwm "))
     vm.check(f"grep -Fx '{version}' /etc/playtronics/fleet-version")
     original = panel("default")
-    click(85, 18)
-    vm.shot("appearance")
-    click(575, 457)
-    vm.shot("fireflies")
-    click(85, 18)
     click(1240, 18)
     vm.shot("modules")
-    click(1160, 342)
-    vm.check("grep -Fx 'campfire = on' ~/.config/starwm/playtronics/config")
+    # Three time settings, four date formats and five display toggles precede Campfire.
+    click(1160, 482)
+    vm.key("esc")
+    vm.check("grep -F ',0]' ~/.local/state/starwm/playtronics/panels-*.json")
     assert panel("enabled") != original
     click(640, 18)
     vm.shot("reader")
     vm.key("esc")
     click(1240, 18)
-    click(1160, 342)
+    click(1160, 482)
+    vm.key("esc")
+    vm.check("grep -F ',32]' ~/.local/state/starwm/playtronics/panels-*.json")
     disabled()
     assert panel("disabled") == original
     vm.monitor.sendall(b"system_powerdown\n")

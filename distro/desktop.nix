@@ -69,6 +69,11 @@ let
       touch ~/.config/starwm/playtronics/.initialized
     fi
     mkdir -p ~/.local/state/starwm/playtronics
+    docks=~/.local/state/starwm/playtronics/docks
+    if [ ! -e "$docks" ]; then
+      install -m 0600 ${./panel-defaults} "$docks"
+      ${lib.optionalString (!live) "printf 'staramp\\tright\\t730\\t0\\thidden\\tstaramp-native --dock\\n' >> \"$docks\""}
+    fi
     # STAR/WM stores ten workspace themes for each of sixteen outputs.
     # glow131111 enables Full chart and retains the four default timing and intensity controls.
     test -e ~/.local/state/starwm/playtronics/workspace-themes || install -m 0644 ${pkgs.writeText "workspace-themes" ("0\n" + lib.concatStrings
@@ -85,13 +90,20 @@ let
     export LD_LIBRARY_PATH=${pkgs.libglvnd}/lib
     exec ${pkgs.systemd}/bin/systemd-cat -t playtronics-desktop -- ${fleet.starwm}/bin/starwm session --screen
   '';
-  sound = pkgs.runCommand "starsound" {} ''
+  soundPython = pkgs.python3.withPackages (p: [ p.pyside6 ]);
+  sound = pkgs.runCommand "starsound" {
+    nativeBuildInputs = [ pkgs.qt6.wrapQtAppsHook ];
+    buildInputs = [ pkgs.qt6.qtwayland ];
+  } ''
     mkdir -p $out/bin
     cp -r ${./sources/starwm/sound} $out/sound
+    chmod u+w $out/sound/audio.py
+    substituteInPlace $out/sound/audio.py --replace-fail /usr/bin/pipewire ${pkgs.pipewire}/bin/pipewire
     substitute ${./sources/starwm/bin/starsound} $out/bin/starsound \
-      --replace-fail /usr/bin/python3 ${pkgs.python3}/bin/python3
+      --replace-fail /usr/bin/python3 ${soundPython}/bin/python3
     chmod +x $out/bin/starsound
     patchShebangs $out/bin
+    wrapQtApp $out/bin/starsound
   '';
   entry = name: title: exec: mimeTypes: lib.hiPrio (pkgs.makeDesktopItem {
     inherit name exec mimeTypes;
@@ -99,7 +111,7 @@ let
     icon = name;
   });
 in {
-  imports = [ ./campfire.nix ];
+  imports = [ ./campfire.nix ./optimization.nix ./panels.nix ];
   environment.etc."playtronics/fleet-version".source = ./fleet-version;
   environment.etc."playtronics/newsprint.toml".source = ./sources/starwm/share/playtronics/newsprint.toml;
   system.stateVersion = "26.11";

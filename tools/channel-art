@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+art=distro/brand
+out=media/youtube
+mkdir -p "$out"
+bash "$art/lockup.sh" "$art/ribbon.svg" "$art/wordmark.svg" > "$out/lockup.svg"
+{
+  head -1 "$art/ribbon.svg"
+  echo '<rect width="100" height="100" fill="#16181A"/>'
+  tail -n +2 "$art/ribbon.svg"
+} | rsvg-convert -o "$out/avatar.png"
+{
+  cat <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440">
+<defs>
+<pattern id="arcade" width="640" height="460.8" patternUnits="userSpaceOnUse" viewBox="0 0 400 288">
+SVG
+  sed '1d;$d' "$art/arcade.svg"
+  cat <<'SVG'
+</pattern>
+<radialGradient id="shade"><stop offset=".48" stop-color="#12151a"/><stop offset="1" stop-color="#12151a" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="2560" height="1440" fill="url(#arcade)"/>
+<rect width="2560" height="1440" fill="url(#shade)"/>
+SVG
+  sed '1s/<svg /<svg x="620" y="603.4" /;1s/width="1200" height="212"/width="1320" height="233.2"/' "$out/lockup.svg"
+  echo '</svg>'
+} | rsvg-convert -o "$out/banner.png"
+rsvg-convert -w 2048 "$art/ribbon.svg" -o "$out/transparent.png"
+rsvg-convert -w 150 "$art/ribbon.svg" -o "$out/watermark.png"
+zip -jq media/PLAYTRONICS-YouTube.zip "$out"/{avatar.png,banner.png,transparent.png,watermark.png,lockup.svg} "$art/ribbon.svg"

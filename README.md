@@ -2,7 +2,9 @@
 
 ![Playtronics Industries](evidence/industries.png)
 
-An independent x86_64 desktop built on NixOS 26.11 with STAR/WM, STAR/PORT, STAR/FOLD and STAR/AMP. AMD integrated graphics and UEFI are the first hardware target. NVIDIA is deferred.
+An independent x86_64 desktop built on NixOS 26.11 with STAR/WM, STAR/PORT, STAR/FOLD, STAR/AMP, STAR/CORD and STAR/MESSAGES. AMD integrated graphics and UEFI are the first hardware target. NVIDIA is deferred.
+
+[Optimization, kernel choices and accelerated QEMU graphics](OPTIMIZATION.md)
 
 **Engineering preview. Do not install on a machine containing data.** Use disposable guests until the [qualification record](TESTING.md) is complete. The [development update channel](UPDATES.md) is for stock VM profiles. Dual boot, encryption, Secure Boot, a trusted screen lock and production updates remain open.
 
@@ -36,7 +38,13 @@ Use one command at a time. On STAR/WM the interactive viewer requests 1920 × 10
 
 Arcade appears first in the pattern menu. The installer and fresh accounts use Arcade, Plum, solid Rainbow borders at 40% opacity and Full chart Fireflies on every workspace. The orange accent is called Tangelo. Older graphite accent preferences map to Tangelo, while Graphite remains the dark surface variant. The live dock pins TERM, FOLD and INSTALL. AMP remains available from the launcher. Installed accounts get AMP in place of INSTALL. Bare `starfold` and `staramp` use those graphical defaults in Wayland. Recovery consoles retain the terminal interfaces. Existing desktop preferences are preserved.
 
-Campfire ships with its offline stories and starts disabled in live and installed profiles. Click the clock, then **Modules → Campfire** to add the reader to the panel. Repeat to remove it. The choice is saved per account. Image builders can set `playtronics.modules.campfire.enable = true;` to opt new profiles in. Run `tools/test-campfire.py` to exercise the switch in QEMU.
+Campfire ships with its offline stories and starts disabled in live and installed profiles. Click the clock, then **This Display → Campfire** to add the reader to the panel. Repeat to remove it. The choice is saved per display for each account. Image builders can set `playtronics.modules.campfire.enable = true;` to opt new profiles in. Run `tools/test-campfire.py` to exercise the switch in QEMU.
+
+## Side panels
+
+Fresh accounts get Mail, Messages, CORD and WhatsApp on the left, with Weather, Apple Music and X on the right. Installed profiles also have AMP on the right. Click an icon in the footer or run `starwm msg dock toggle starweather`. See `starwm msg dock list --json` for registration, visibility and unread state. The desktop keeps existing dock files intact. The initial rows and launch commands are in [panel-defaults](distro/panel-defaults).
+
+The web panels share a packaged Chromium executable and use separate profiles. Apple Music playback requires protected media support. No credentials, linked devices, VPN profiles or proprietary DRM components are supplied. Messages requires a configured Mac relay. Account services require network access. Developer installs also include STAR/FLUX and STAR/SCREEN.
 
 ## Install in a disposable VM
 
@@ -58,3 +66,7 @@ The initial configuration imports one file in `profiles/`. Storage and software 
 Run `python3 tools/test-setup.py` to exercise keyboard navigation, confirmation, Btrfs installation and developer tools on a private virtual disk. The separate `tools/test-vm.py` journey covers the console fallback and ext4 desktop.
 
 See [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [tasks](TASKS.md) for design goals beyond the preview.
+
+### STAR/FLUX packaging
+
+The Developer profile applies `distro/starflux-preview.patch` during the package build. It restores the Android preview inputs matching the existing verified source manifest. Remove this workaround when STAR/FLUX updates the inputs and verification data together and the preview tests pass without the patch.

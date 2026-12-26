@@ -4,7 +4,7 @@ This is a private development feed for stock x86_64 guests. The workstation buil
 
 ## Publish from the repository
 
-Run `tools/publish development`. The command exports the pinned fleet, builds all four filesystem and software combinations and publishes signed system paths. To include reviewed working-tree changes to STAR/WM, first run `tools/refresh-fleet starwm`. Re-run the publisher after changes. GitHub is an upstream input for builds. The guest only contacts the development server for updates.
+Run `tools/publish development`. The command exports the pinned fleet, builds the four filesystem and software combinations across four kernel channels and publishes sixteen signed system paths. To include reviewed working-tree changes to STAR/WM, first run `tools/refresh-fleet starwm`. Re-run the publisher after changes. GitHub is an upstream input for builds. The guest only contacts the development server for updates.
 
 Run `tools/serve-updates` in a separate terminal. Leave it running while clients update. It serves only `.work/updates/public` on 127.0.0.1 port 8790. The default QEMU user network reaches that address as 10.0.2.2. Other local users and guests can read the published software. Keep this feed on a private development machine. Stop it with Ctrl+C.
 
@@ -63,3 +63,9 @@ The graphical installer accepts a private development read token under Developme
 For the demo, install the preserved `PLAYTRONICS-demo-1.0.0-amd64.iso` on a fresh VM. Run `playtronics-demo` from the desktop terminal or open Playtronics Update Demo in the launcher. The original version is pink. Run `playtronics check`, then `playtronics update` and restart. The updated app shows 1.1.0 in mint green. Check the version without a GUI with `playtronics-demo --version`. Run `playtronics rollback` and restart to restore the entire previous system generation. A machine installed before the demo was introduced will return to a generation without the app.
 
 For an automated test, run `PT_DISK_SIZE=20G tools/test-demo.py` with the 1.0 ISO at result-demo-base and the signed 1.1 feed active. The test uses a fresh guest and the local reader token. The demo version is set in distro/installed.nix. Building a new ISO from current source includes the updated version.
+
+## Kernel channels
+
+Stable uses the original profile manifest names. The other manifests append `-zen`, `-lts` or `-latest`. The updater verifies each signed profile and the kernel marker in the downloaded closure. Accepted versions are tracked separately by channel. The same worker read credential works for all sixteen manifests. The cache deduplicates common dependencies. Only Stable is included on the ISO.
+
+Run `tools/sync-r2 --cache-only` to preload archives and Nix metadata without changing manifests, then `tools/sync-r2` to finish publication. In a test guest, `playtronics kernel zen` stages Performance and `playtronics kernel stable` stages Stable. Both use the same update lock, configuration guard and boot selection as ordinary updates.

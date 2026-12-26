@@ -17,6 +17,26 @@
       },
       "parent": []
     },
+    "cord": {
+      "inputs": {
+        "flake-utils": [
+          "amp",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./sources/starcord",
+        "type": "path"
+      },
+      "original": {
+        "path": "./sources/starcord",
+        "type": "path"
+      },
+      "parent": []
+    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -53,6 +73,26 @@
         "type": "github"
       }
     },
+    "flux": {
+      "inputs": {
+        "flake-utils": [
+          "amp",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./sources/starflux",
+        "type": "path"
+      },
+      "original": {
+        "path": "./sources/starflux",
+        "type": "path"
+      },
+      "parent": []
+    },
     "fold": {
       "inputs": {
         "flake-utils": "flake-utils_2",
@@ -69,6 +109,26 @@
       },
       "original": {
         "path": "./sources/starfold",
+        "type": "path"
+      },
+      "parent": []
+    },
+    "messages": {
+      "inputs": {
+        "flake-utils": [
+          "amp",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./sources/starmessages",
+        "type": "path"
+      },
+      "original": {
+        "path": "./sources/starmessages",
         "type": "path"
       },
       "parent": []
@@ -92,10 +152,34 @@
     "root": {
       "inputs": {
         "amp": "amp",
+        "cord": "cord",
+        "flux": "flux",
         "fold": "fold",
+        "messages": "messages",
         "nixpkgs": "nixpkgs",
+        "screen": "screen",
         "vtPkgs": "vtPkgs"
       }
+    },
+    "screen": {
+      "inputs": {
+        "flake-utils": [
+          "amp",
+          "flake-utils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./sources/starscreen",
+        "type": "path"
+      },
+      "original": {
+        "path": "./sources/starscreen",
+        "type": "path"
+      },
+      "parent": []
     },
     "systems": {
       "locked": {

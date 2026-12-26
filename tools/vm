@@ -5,6 +5,18 @@ umask 077
 mkdir -p .work
 qemu=$PWD/result-vm
 firmware=$qemu/share/qemu
+mesa=$PWD/result-mesa
+gpu=${PT_GPU:-basic}
+case $gpu in
+  basic) ;;
+  virgl|venus)
+    [[ -d $mesa/lib/gbm ]] || tools/nix build --no-update-lock-file -o result-mesa path:./distro#vmMesa
+    render=/dev/dri/renderD128
+    [[ $render =~ ^/dev/dri/renderD[0-9]+$ && -r $render && -w $render ]] || {
+      echo "No accessible DRM render node. Use PT_GPU=basic." >&2; exit 1; }
+    ;;
+  *) echo "PT_GPU must be basic, virgl or venus" >&2; exit 2 ;;
+esac
 case ${1:-live} in
   live|install)
     vm=$(mktemp -d .work/guest.XXXXXXXX)
@@ -27,7 +39,7 @@ case ${1:-live} in
     media=(-boot order=c) ;;
   *) exit 2 ;;
 esac
-title="Playtronics ${1:-live} • ${vm##*.}"
+title="Playtronics ${1:-live} [$gpu] • ${vm##*.}"
 if [[ -f $vm/installation-media.sha256 ]]; then
   title+=" • ISO $(head -c8 "$vm/installation-media.sha256")"
 fi
@@ -50,6 +62,22 @@ display=(-display sdl -audiodev pipewire,id=out)
 if [[ ${HEADLESS:-0} == 1 ]]; then
   video=virtio-vga
   display=(-display none -audiodev wav,id=out,path=audio.wav)
+fi
+if [[ $gpu != basic ]]; then
+  # Nix Mesa normally looks under /run/opengl-driver, absent on other distros.
+  export GBM_BACKENDS_PATH=$mesa/lib/gbm LIBGL_DRIVERS_PATH=$mesa/lib/dri
+  export __EGL_VENDOR_LIBRARY_FILENAMES=$mesa/share/glvnd/egl_vendor.d/50_mesa.json
+  video=virtio-vga-gl,xres=1920,yres=1080
+  display=(-display sdl,gl=on -audiodev pipewire,id=out)
+  if [[ ${HEADLESS:-0} == 1 ]]; then
+    # Mesa on Strix Halo crashed in QEMU egl_cleanup with egl-headless.
+    export SDL_VIDEODRIVER=offscreen EGL_PLATFORM=surfaceless
+    display=(-display sdl,gl=on -audiodev wav,id=out,path=audio.wav)
+  fi
+  if [[ $gpu == venus ]]; then
+    video+=,hostmem=4G,blob=true,venus=true
+    export VK_DRIVER_FILES=$mesa/share/vulkan/icd.d/radeon_icd.x86_64.json
+  fi
 fi
 exec "$qemu/bin/qemu-system-x86_64" -name "$title" -no-user-config -machine q35,accel=kvm -cpu host -m 6144 -smp 4 \
   -drive if=pflash,format=raw,readonly=on,file="$firmware/edk2-x86_64-code.fd" \

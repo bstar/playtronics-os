@@ -18,10 +18,10 @@ let
     ++ lib.optional (!(builtins.pathExists ./sources/starwm/src/wl/satellite.rs)) ./starwm-xwayland.patch;
   postPatch = ''
     # GTK 3 on Wayland does not negotiate xdg-decoration. Use the same
-    # STAR/WM frame as Connections, scoped to the live installer's app ID.
+    # STAR/WM frame as Connections, scoped to our two GTK tools.
     substituteInPlace desk/src/lib.rs \
       --replace-fail 'if app == "org.starwm.Connections" {' \
-        'if app == "org.starwm.Connections" || app == "org.playtronics.Setup" {'
+        'if app == "org.starwm.Connections" || app == "org.playtronics.Setup" || app == "playtronics-optimization" {'
     substituteInPlace src/session/input.rs --replace-fail "kitty || foot || alacritty" "starport"
     sed -i "s/let now = std::time::SystemTime.*/let now = 0x$(printf %s \"$out\" | sha256sum | cut -c1-16)u64;/" build.rs
     grep -q 'let now = 0x' build.rs

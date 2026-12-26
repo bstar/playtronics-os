@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="212" viewBox="0 0 600 106">
+<g transform="translate(-26 -16) scale(1.35)">
+  <path fill="#FF7A1A" fill-rule="evenodd" d="M20 24H60L82 46H42Z"/>
+  <path fill="#9152DC" fill-rule="evenodd" d="M42 46H82L61 67H21Z"/>
+  <path fill="#40EEE0" fill-rule="evenodd" d="M21 67L42 46V83Z"/>
+</g><g transform="translate(111 10)">
+  <title>PLAYTRONICS INDUSTRIES</title>
+  <!-- The eleven inks follow STAR/WM's Playtronics desktop menu. -->
+  <g fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="square">
+    <path stroke="#6cd5ff" d="M6 46V6H24a11 11 0 0 1 0 22H6"/>
+    <path stroke="#ff8fbe" d="M50 6V46H76"/>
+    <path stroke="#ffd26c" d="M88 46L102 6H108L122 46M94 32H116"/>
+    <path stroke="#74f1b9" d="M132 6L147 27L162 6M147 27V46"/>
+    <path stroke="#b590ff" d="M177 6H209M193 6V46"/>
+    <path stroke="#ff9677" d="M225 46V6H243a11 11 0 0 1 0 22H225M240 28L254 46"/>
+    <rect stroke="#68eeef" x="270" y="6" width="32" height="40" rx="13"/>
+    <path stroke="#f590f7" d="M319 46V6L350 46V6"/>
+    <path stroke="#cdf671" d="M369 6H383M376 6V46M369 46H383"/>
+    <path stroke="#86a9ff" d="M429 8Q426 6 420 6H412Q399 6 399 19V33Q399 46 412 46H420Q426 46 429 44"/>
+    <path stroke="#ff7e8f" d="M474 7Q471 6 466 6H456a10 10 0 0 0 0 20H466a10 10 0 0 1 0 20H454Q449 46 446 45"/>
+  </g>
+  <!-- Draw the secondary line as outlines so it survives early boot without fonts. -->
+  <g fill="none" transform="translate(-17 0)" stroke="#c3cbd8" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M79 66V82"/>
+    <path d="M108 82V66L121 82V66"/>
+    <path d="M150 66H156Q164 66 164 74T156 82H150Z"/>
+    <path d="M192 66V76Q192 82 199 82T206 76V66"/>
+    <path d="M247 66H238a4 4 0 0 0 0 8H243a4 4 0 0 1 0 8H234"/>
+    <path d="M274 66H288M281 66V82"/>
+    <path d="M316 82V66H325a4 4 0 0 1 0 8H316M322 74L330 82"/>
+    <path d="M357 66V82"/>
+    <path d="M397 66H385V82H397M385 74H395"/>
+    <path d="M438 66H429a4 4 0 0 0 0 8H434a4 4 0 0 1 0 8H425"/>
+  </g>
+</g></svg>

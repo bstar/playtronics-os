@@ -1,4 +1,4 @@
-const allowed = /^(?:trust|bootstrap|development\/(?:ext4|btrfs)-(?:desktop|developer)|cache\/(?:nix-cache-info|[a-z0-9]{32}\.narinfo|nar\/[a-z0-9]{52}\.nar\.zst))$/;
+const allowed = /^(?:trust|bootstrap|development\/(?:ext4|btrfs)-(?:desktop|developer)(?:-(?:zen|lts|latest))?|cache\/(?:nix-cache-info|[a-z0-9]{32}\.narinfo|nar\/[a-z0-9]{52}\.nar\.zst))$/;
 function matches(actual, expected) {
   const enc = new TextEncoder();
   const a = enc.encode(actual), b = enc.encode(expected);

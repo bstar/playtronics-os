@@ -4,7 +4,7 @@ This is an engineering build for private evaluation. The test machine is a QEMU/
 
 ## Scope
 
-- The stable pin is 1fbe61b5b2777efca71359c92e61e1a638760997. PORT alone takes libghostty-vt from the separately locked 1e69be93f906 source because the 26.11 library lacks required symbols. CORE versions stay private to the applications. Inputs require access to four sibling Git histories. This is a locked source recipe. Independent byte reproduction is pending.
+- The stable pin is 1fbe61b5b2777efca71359c92e61e1a638760997. PORT alone takes libghostty-vt from the separately locked 1e69be93f906 source because the 26.11 library lacks required symbols. CORE versions stay private to the applications. Inputs require access to eight sibling Git histories. This is a locked source recipe. Independent byte reproduction is pending.
 - The installed closure measured about 6.2 GiB in the preview series. Firmware is intentionally broad. No full desktop environment is installed. Keep measuring memory, duplicate libraries, fonts and firmware before claiming a size or performance advantage.
 - The greeter uses greetd and PAM with a Playtronics GTK 3 Wayland client under Cage. The live dock launches a GTK 3 Wayland installer. The console fallback selects ext4 Desktop. The owner account is a local administrator. The live user has no password and has narrow installer access. The installed profile does not import the live module. The installed account and boot layout are fixed in this preview.
 - The portal uses a downstream FOLD key handler and a patched termfilechooser backend. Ctrl+Enter confirms the highlighted file or marked files, the active directory or an unused suggested save name. Escape cancels. This is an early integration with full FOLD controls. No claim of sandbox isolation, complete filters, overwrite UI, unrestricted filename handling, remote selection or support for every toolkit. Test with disposable files.
@@ -77,3 +77,15 @@ The UEFI [live menu](evidence/systemd-live.png), Plymouth and greeter passed too
 ISO 6711b14276a42e1e2238756780cd760041406f1793e3f3d46d59769717714874 passed the graphical installer test on a fresh 32 GiB QEMU disk. It used [account setup](evidence/personal-account.png), [Experience](evidence/personal-experience.png) and [Review](evidence/personal-review.png) to create alex on arcade, select Btrfs Developer with Campfire, exercise Back and invalid confirmation, then verify graphical sign-in and desktop defaults.
 
 With an earlier personalized ISO at result-personal-base and a loopback publisher serving a distinct newer build, tools/test-personal.py checked a 20 GiB ext4 Desktop installation. The account, full name, hostname, locale, keyboard configuration, time zone and administrative access survived an update and rollback. tools/test-loader.py verified that the legacy owner account remained usable across migration and rollback. Tests used virtual hardware. Non-US physical keyboard behavior and DHCP time zone discovery still need qualification.
+
+## Optimization preview
+
+[Optimization in the live VM](evidence/optimization.png) was captured from ISO `af15af7c`. The basic, VirGL and Venus graphics tests passed, including clean shutdown. The Venus guest selected the AMD Radeon 8060S via RADV for both a Wayland Vulkan cube and a Gamescope FSR run with an X11 cube. The basic test checked the STAR/WM window header. Headless QEMU reported no microphone input. These smoke tests do not establish native gaming throughput, audio latency, Steam compatibility or GPU sensor coverage. See [the test commands](OPTIMIZATION.md).
+
+A separate installed VM using the preceding preview completed Stable → Zen → LTS → Experimental → rollback to LTS → Stable. Each boot checked the kernel profile, matching module directory and signed update status. The switch test exercised the command line. Graphical password entry and physical AMD hardware remain manual checks.
+
+### Fleet preview 6f00314d
+
+The ISO with SHA-256 `6f00314defb93f709a4714fe2e006d6ec1bd34c032f837fdc4d400f1f49e3fba` passed the live QEMU checks in `tools/test-ribbon.py`, `tools/test-panels.py`, `tools/test-campfire.py` and `tools/test-graphics.py`. Mail, Messages, CORD, WhatsApp, Weather, Apple Music and X opened from the panel controls. See the [Mail connection screen](evidence/fleet-mail.png). These checks cover opening the panels. They do not verify real account sign-in, music playback, microphone input or a paired Messages relay.
+
+A separate install on a disposable 20 GiB virtual disk booted successfully. The installed fleet manifest matched the repository byte for byte. All seven panel commands and staramp-native resolved on the installed system.

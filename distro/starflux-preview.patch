@@ -1,0 +1,53 @@
+--- a/flake.nix
++++ b/flake.nix
+@@ -151,3 +151,2 @@
+         packages.starflux = package;
+-        packages.android-control = androidControl;
+         # nix run admits the attempt before realising the remote closure.
+--- a/scripts/prepare-preview.py
++++ b/scripts/prepare-preview.py
+@@ -25,5 +25,5 @@
+ CHECKER = "workspace/android-preview.py"
+-CHECKSUM = "806557fcba28c3d21629602dff773e08ce676bc7de2385a9f43311cd5a6b0fc5"
+-RAW_SHA256 = "857e4172de27c364ecc73dfbb784cdbee8a8ed1ca3da7624e55a631b6e2411e9"
+-MANIFEST_SHA256 = "70e85d12748e391262f6de1485266388c2b113f5cec1d9b1808da8c009a351ec"
++CHECKSUM = "0b6c99b4dbc8b180049cbede9323defceb97e7504b06aaf20c1a24b658936d57"
++RAW_SHA256 = "660884efd8ee6f25021809d036bfe9082ee97692fb48e7ebdabb9da1ad55cab6"
++MANIFEST_SHA256 = "60ca9fa7da421e2ba1e799ad2a8eccc63ef536dc9931b1b27093788beffa8ac5"
+ REPLACE = {"workspace/flake.nix", "workspace/flake.lock"}
+--- a/scripts/remote-preflight.py
++++ b/scripts/remote-preflight.py
+@@ -39,3 +39,3 @@
+     if hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest() != (
+-            "729d32e85faa0d8cf58cb91ef5d8ea13eef6eee61244e96980bd139e736ae781"):
++            "3c2134936828eba5170caafbf1fb704fc47507ba8568e57382f2ea7c8adc0072"):
+         raise ValueError("unexpected workspace inventory")
+@@ -64,3 +64,3 @@
+     if (recorded != rows or revision != "f0d3112d181fe340fdabda8848aa35559def9522"
+-            or digest != "70e85d12748e391262f6de1485266388c2b113f5cec1d9b1808da8c009a351ec"
++            or digest != "60ca9fa7da421e2ba1e799ad2a8eccc63ef536dc9931b1b27093788beffa8ac5"
+             or not original.is_absolute() or original.is_relative_to(trees)):
+@@ -80,3 +80,3 @@
+     code = checker.read_bytes()
+-    if hashlib.sha256(code).hexdigest() != "806557fcba28c3d21629602dff773e08ce676bc7de2385a9f43311cd5a6b0fc5":
++    if hashlib.sha256(code).hexdigest() != "0b6c99b4dbc8b180049cbede9323defceb97e7504b06aaf20c1a24b658936d57":
+         parser.error("unapproved checker")
+@@ -94,3 +94,3 @@
+     code = script.read_bytes()
+-    if hashlib.sha256(code).hexdigest() != "16e595d8bb70d80a496316c5606541cf117607cb8a121172355aeae43d0e2437":
++    if hashlib.sha256(code).hexdigest() != "0d58b72c19516edd20d641e95262a1555801755b20c9d8e848d4535b3addf444":
+         parser.error("unreviewed Android transaction")
+--- a/scripts/preview-source-pins.json
++++ b/scripts/preview-source-pins.json
+@@ -1,8 +1,8 @@
+ {
+-  "flake.nix": "9233132efbd5f52bba126964d85edf465c2bdba3d0f058f3ce857d9e97456858",
++  "flake.nix": "e8fbeab2c3ebfdb99451a8a62d9a79030b8e19f2a86f064822f8b68e74776a2f",
+   "flake.lock": "14f322fc7515056aecacfd2672dbb631e76756403d8a49ec3437e33c34dd9e43",
+-  "scripts/remote-preflight.py": "df28c322c019186d95846490cb1bb39eb51fe8ddd1c65c75cec860047f359240",
++  "scripts/remote-preflight.py": "5989c40e755fc3f8c7e7b6895727200bb716d5e7e24712cc9fe15eb01e1cb69f",
+   "scripts/validate-host.py": "684a19e00ef584223591eda36c6afc136f09109df2c842d0cf0dff2fb827cf50",
+   "scripts/preview-workspace.py": "7106e1249bd1fa78b7fc5f5f91adb38574eca8952a791d44dbbb572812d089a9",
+-  "scripts/prepare-preview.py": "6a9f8cb47504c419c025d9ce624b0ec02850afa28f06971d6c873655a2d1c1a3",
++  "scripts/prepare-preview.py": "b7cd309aa5028c8994fff3a110cdf9b8f68cc9bfb6ac1435fba51b8cc228520c",
+   "docs/agent-skill.md": "1e94e050b6d3771439d4d8b44156fd1a988c0e5fdf2b5f9fd1d99bc764800cc6"

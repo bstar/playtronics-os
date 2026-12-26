@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Publish the current signed local development closures, manifests last."""
 import concurrent.futures as futures
+import argparse
 import fcntl, hashlib, http.client, json, os, re, subprocess, threading, time
 from pathlib import Path
 from urllib.parse import urlencode
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--cache-only', action='store_true', help='Upload closure files without advancing any channel')
+options = parser.parse_args()
 os.chdir(Path(__file__).resolve().parents[1])
 root = Path('.work/updates/public')
 lock = (root.parent / 'publish.lock').open('a')
@@ -65,7 +69,7 @@ def upload(key):
             request('DELETE', key, digest, id=uid)
             raise
 
-profiles = ['development/'+fs+'-'+role for fs in ('ext4','btrfs') for role in ('desktop','developer')]
+profiles = ['development/'+fs+'-'+role+suffix for suffix in ('-zen','-lts','-latest','') for fs in ('ext4','btrfs') for role in ('desktop','developer')]
 systems = []
 for key in profiles:
     stamp, variant, system = (root/key).read_text().splitlines()[0].split()
@@ -81,8 +85,10 @@ for path in paths:
     archives.add('cache/'+archive)
     infos.append(key)
 with futures.ThreadPoolExecutor(10) as pool:
-    for group in (sorted(archives,key=lambda k: -(root/k).stat().st_size), infos,
-                  ['cache/nix-cache-info','trust','bootstrap'], profiles):
+    groups = [sorted(archives,key=lambda k: -(root/k).stat().st_size), infos]
+    if not options.cache_only:
+        groups.extend([['cache/nix-cache-info','trust','bootstrap'], profiles])
+    for group in groups:
         jobs = [pool.submit(upload,k) for k in group]
         for n, job in enumerate(futures.as_completed(jobs),1):
             job.result()

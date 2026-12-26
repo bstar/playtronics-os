@@ -108,7 +108,7 @@ class Setup(Gtk.ApplicationWindow):
         self.drive = Gtk.ComboBoxText()
         self.fs = combo([("ext4", "ext4   ·   Recommended"), ("btrfs", "Btrfs   ·   Transparent compression")])
         self.profile = combo([("desktop", "Desktop   ·   STAR essentials"),
-                              ("developer", "Developer   ·   Adds Git, Make and GCC")])
+                              ("developer", "Developer   ·   FLUX, SCREEN, Git, Make and GCC")])
         self.password, self.repeat = [Gtk.Entry(visibility=False, max_length=128) for _ in range(2)]
         self.password.set_placeholder_text("At least 10 characters")
         self.repeat.set_placeholder_text("Enter it again")

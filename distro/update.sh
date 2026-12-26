@@ -56,8 +56,11 @@ case ${1:-} in
         if [[ -e $state/trust ]]; then echo "Channel development"; else echo "Not enrolled"; fi
         nix-env --profile "$profile" --list-generations
         exit ;;
+    kernel)
+        [[ $# == 2 && $2 =~ ^(stable|zen|lts|latest)$ ]] || die "Choose stable, zen, lts or latest."
+        ;;
     update|check|rollback) ;;
-    *) die "Use playtronics enroll SHA256, status, check, update or rollback." ;;
+    *) die "Use playtronics enroll SHA256, status, check, kernel CHANNEL, update or rollback." ;;
 esac
 mountpoint -q /boot || die "EFI partition is not mounted."
 [[ -f $state/trust ]] || die "Enroll with your development publisher first."
@@ -94,19 +97,26 @@ mapfile -t trust <"$state/trust"
 base=http://10.0.2.2:8790
 if [[ -f $state/server ]]; then base=$(cat "$state/server"); fi
 echo "publisher ${trust[0]}" >"$tmp/signers"
-get "development/$variant" release
+channel=stable
+if [[ -f $current/etc/playtronics/kernel ]]; then channel=$(cat "$current/etc/playtronics/kernel"); fi
+if [[ $1 == kernel ]]; then channel=$2; fi
+release=$variant
+if [[ $channel != stable ]]; then release=$variant-$channel; fi
+get "development/$release" release
 sed -n '1p' "$tmp/release" >"$tmp/message"
 tail -n +2 "$tmp/release" >"$tmp/sig"
 ssh-keygen -Y verify -f "$tmp/signers" -I publisher -n playtronics-development -s "$tmp/sig" <"$tmp/message" || die "Invalid release signature."
 read -r version target system extra <"$tmp/message"
-[[ $target == "$variant" && -z $extra && $version =~ ^[0-9]{10}$ && $system =~ ^/nix/store/[a-z0-9]{32}-nixos-system-playtronics-[a-zA-Z0-9._+-]+$ ]] || die "Wrong profile or invalid release."
+[[ $target == "$release" && -z $extra && $version =~ ^[0-9]{10}$ && $system =~ ^/nix/store/[a-z0-9]{32}-nixos-system-playtronics-[a-zA-Z0-9._+-]+$ ]] || die "Wrong profile or invalid release."
 now=$(date +%s)
 (( version <= now + 300 && version >= now - 604800 )) || die "Expired release or incorrect clock."
-if [[ -f $state/accepted ]]; then
-    read -r last old <"$state/accepted"
+accepted=$state/accepted
+if [[ $channel != stable ]]; then accepted=$accepted-$channel; fi
+if [[ -f $accepted ]]; then
+    read -r last old <"$accepted"
     (( version > last )) || [[ $version == "$last" && $old == "$system" ]] || die "Older release refused."
 fi
-echo "Development $version for $variant"
+echo "Development $version for $release"
 if [[ $system == "$current" ]]; then echo "Already selected for next boot."; exit; fi
 echo "Available $system"
 if [[ $1 == check ]]; then exit; fi
@@ -115,6 +125,9 @@ auth=()
 if [[ $base == "$gateway" ]]; then auth=(--option netrc-file "$netrc"); fi
 nix copy "${auth[@]}" --option require-sigs true --option trusted-public-keys "${trust[1]}" --from "$base/cache" "$system"
 [[ -x $system/bin/switch-to-configuration && $(cat "$system/etc/playtronics/profile") == "$variant" ]] || die "Invalid system closure."
+actual=stable
+if [[ -f $system/etc/playtronics/kernel ]]; then actual=$(cat "$system/etc/playtronics/kernel"); fi
+[[ $actual == "$channel" ]] || die "Kernel channel mismatch."
 if [[ -f /etc/playtronics-account ]]; then
     account=$(cat /etc/playtronics-account)
     reserved=$system/etc/playtronics/reserved-users
@@ -123,5 +136,5 @@ if [[ -f /etc/playtronics-account ]]; then
 fi
 nix-env --profile "$profile" --set "$system"
 stage
-echo "$version $system" >"$state/accepted.new"
-mv "$state/accepted.new" "$state/accepted"
+echo "$version $system" >"$accepted.new"
+mv "$accepted.new" "$accepted"
